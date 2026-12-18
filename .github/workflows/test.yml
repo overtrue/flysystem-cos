@@ -23,14 +23,18 @@ jobs:
           coverage: none
       - name: Validate Composer configuration
         run: composer validate --strict
-      - name: Pin Pint for PHP platform
+      - name: Prepare Composer dependencies
         run: |
-          case "${{ matrix.php_version }}" in
-            8.0|8.1) CONSTRAINT='^1.6 <1.20.0' ;;
-            8.2) CONSTRAINT='^1.30.7 <1.31.0' ;;
-            *) CONSTRAINT='^1.32.2 <1.33.0' ;;
-          esac
-          composer require --dev "laravel/pint:${CONSTRAINT}" --no-update
+          if [[ "${{ matrix.php_version }}" == "8.0" || "${{ matrix.php_version }}" == "8.1" ]]; then
+            # Composer blocks advisory-affected Pint versions; style checks run on PHP 8.5 only.
+            composer remove --dev laravel/pint --no-update
+          else
+            case "${{ matrix.php_version }}" in
+              8.2) CONSTRAINT='^1.30.7 <1.31.0' ;;
+              *) CONSTRAINT='^1.32.2 <1.33.0' ;;
+            esac
+            composer require --dev "laravel/pint:${CONSTRAINT}" --no-update
+          fi
       - name: Install dependencies
         run: composer update --prefer-dist --no-interaction --prefer-stable ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}
       - name: Check platform requirements
@@ -42,7 +46,6 @@ jobs:
       - name: Audit production dependencies
         run: composer audit --locked --no-dev
       - name: Audit all dependencies
-        if: matrix.php_version != '8.0' && matrix.php_version != '8.1'
         run: composer audit --locked
       - name: PHP syntax check
         run: find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
