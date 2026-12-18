@@ -1,25 +1,44 @@
 name: Test
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
 jobs:
   phpunit:
-    name: PHP-${{ matrix.php_version }}-${{ matrix.perfer }}
+    name: PHP-${{ matrix.php_version }}-${{ matrix.dependencies }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        php_version:
-          - 8.0
-          - 8.1
-          - 8.2
-          - 8.3
-          - 8.4
-          - 8.5
-        perfer:
-          - stable
+        php_version: ['8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
+        dependencies: [lowest, highest]
     steps:
-    - uses: actions/checkout@master
-    - name: Install Dependencies
-      run: composer update --prefer-dist --no-interaction --no-suggest --prefer-${{ matrix.perfer }}
-    - name: Run PHPUnit
-      run: ./vendor/bin/phpunit
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php_version }}
+          extensions: dom, libxml, simplexml, mbstring, curl
+          tools: composer:v2
+          coverage: none
+      - name: Validate Composer configuration
+        run: composer validate --strict
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction --prefer-stable ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}
+      - name: Check platform requirements
+        run: composer check-platform-reqs
+      - name: Show resolved dependencies
+        run: |
+          composer show guzzlehttp/guzzle
+          composer show overtrue/qcloud-cos-client
+      - name: Audit production dependencies
+        run: composer audit --locked --no-dev
+      - name: Audit all dependencies
+        run: composer audit --locked
+      - name: PHP syntax check
+        run: find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Run PHPUnit
+        run: composer test -- --fail-on-warning
+      - name: Check code style
+        if: matrix.php_version == '8.5' && matrix.dependencies == 'highest'
+        run: composer check-style
