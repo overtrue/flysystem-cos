@@ -3,6 +3,7 @@
 namespace Overtrue\Flysystem\Cos;
 
 use DateTimeInterface;
+use Exception;
 use GuzzleHttp\Psr7\Uri;
 use JetBrains\PhpStorm\Pure;
 use League\Flysystem\Config;
@@ -21,6 +22,8 @@ use League\Flysystem\UrlGeneration\TemporaryUrlGenerator;
 use League\Flysystem\Visibility;
 use Overtrue\CosClient\BucketClient;
 use Overtrue\CosClient\Exceptions\ClientException;
+use Overtrue\CosClient\Exceptions\InvalidArgumentException;
+use Overtrue\CosClient\Exceptions\InvalidConfigException;
 use Overtrue\CosClient\ObjectClient;
 use TheNorthMemory\Xml\Transformer;
 
@@ -51,7 +54,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      * @throws \Throwable
      */
     public function fileExists(string $path): bool
@@ -60,7 +63,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function directoryExists(string $path): bool
     {
@@ -68,7 +71,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function write(string $path, string $contents, Config $config): void
     {
@@ -85,7 +88,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function writeStream(string $path, $contents, Config $config): void
     {
@@ -93,7 +96,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function read(string $path): string
     {
@@ -108,7 +111,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function readStream(string $path)
     {
@@ -124,7 +127,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function delete(string $path): void
     {
@@ -138,7 +141,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function deleteDirectory(string $path): void
     {
@@ -170,7 +173,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function createDirectory(string $path, Config $config): void
     {
@@ -180,7 +183,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function setVisibility(string $path, string $visibility): void
     {
@@ -196,7 +199,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     /**
      * @see https://cloud.tencent.com/document/product/436/7744
      *
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function visibility(string $path): FileAttributes
     {
@@ -228,7 +231,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      * @throws \Throwable
      */
     public function mimeType(string $path): FileAttributes
@@ -242,7 +245,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      * @throws \Throwable
      */
     public function lastModified(string $path): FileAttributes
@@ -257,7 +260,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      * @throws \Throwable
      */
     public function fileSize(string $path): FileAttributes
@@ -293,8 +296,8 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidArgumentException
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidArgumentException
+     * @throws InvalidConfigException
      */
     public function move(string $source, string $destination, Config $config): void
     {
@@ -304,8 +307,8 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidArgumentException
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidArgumentException
+     * @throws InvalidConfigException
      */
     public function copy(string $source, string $destination, Config $config): void
     {
@@ -327,7 +330,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function getUrl(string $path): string
     {
@@ -342,7 +345,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
 
     public function getTemporaryUrl(string $path, $expiration)
     {
-        if ($expiration instanceof \DateTimeInterface) {
+        if ($expiration instanceof DateTimeInterface) {
             $expiration = $expiration->getTimestamp();
         }
 
@@ -355,9 +358,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
 
     public function temporaryUrl(string $path, DateTimeInterface $expiresAt, Config $config): string
     {
-        if ($expiresAt instanceof \DateTimeInterface) {
-            $expiration = $expiresAt->getTimestamp();
-        }
+        $expiration = $expiresAt->getTimestamp();
 
         try {
             return $this->getSignedUrl($path, $expiration);
@@ -367,7 +368,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function getSignedUrl(string $path, int|string $expires = '+60 minutes'): string
     {
@@ -377,7 +378,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function getObjectClient(): ObjectClient
     {
@@ -385,7 +386,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function getBucketClient(): BucketClient
     {
@@ -420,7 +421,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     }
 
     /**
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      * @throws \Throwable
      */
     protected function getMetadata($path): bool|FileAttributes
@@ -466,7 +467,7 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
                 $result[$key] = \is_null($index) ? [] : [$result[$key]];
             }
 
-            //过滤掉目录
+            // 过滤掉目录
             if ($key === 'Contents') {
                 $result[$key] = \array_filter($result[$key], function ($item) {
                     return ! \str_ends_with($item['Key'], '/');
@@ -489,19 +490,16 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     /**
      * Part Upload - Init Upload
      *
-     * @param string $path
-     * @param Config $config
      *
-     * @return array
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function createUploadId(string $path, Config $config): array
     {
         $prefixedPath = $this->prefixer->prefixPath($path);
-        $response     = $this->getObjectClient()->createUploadId($prefixedPath, $config->get('headers', []));
+        $response = $this->getObjectClient()->createUploadId($prefixedPath, $config->get('headers', []));
 
-        if (!$response->isSuccessful()) {
-            throw new \Exception("Init Part Upload Failed! ");
+        if (! $response->isSuccessful()) {
+            throw new Exception('Init Part Upload Failed! ');
         }
 
         return Transformer::toArray($response->getBody());
@@ -510,41 +508,34 @@ class CosAdapter implements FilesystemAdapter, TemporaryUrlGenerator
     /**
      * Part Upload - Upload Part
      *
-     * @param string $path
-     * @param int    $partNumber
-     * @param string $uploadId
-     * @param string $contents
-     * @param Config $config
      *
-     * @return array
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function uploadPart(string $path, int $partNumber, string $uploadId, string $contents, Config $config): array
     {
         $prefixedPath = $this->prefixer->prefixPath($path);
-        $response     = $this->getObjectClient()->uploadPart($prefixedPath, $partNumber, $uploadId, $contents, $config->get('headers', []));
-        if (!$response->isSuccessful()) {
-            throw new \Exception("Part Upload Failed!");
+        $response = $this->getObjectClient()->uploadPart($prefixedPath, $partNumber, $uploadId, $contents, $config->get('headers', []));
+
+        if (! $response->isSuccessful()) {
+            throw new Exception('Part Upload Failed!');
         }
+
         return $response->getHeaders();
     }
 
     /**
      * Part Upload - Complete Upload
      *
-     * @param string $path
-     * @param string $uploadId
-     * @param array  $body
      *
-     * @return array
-     * @throws \Overtrue\CosClient\Exceptions\InvalidConfigException
+     * @throws InvalidConfigException
      */
     public function markUploadAsCompleted(string $path, string $uploadId, array $body): array
     {
         $prefixedPath = $this->prefixer->prefixPath($path);
-        $response     = $this->getObjectClient()->markUploadAsCompleted($prefixedPath, $uploadId, $body);
-        if (!$response->isSuccessful()) {
-            throw new \Exception("Complete Part Upload Failed!");
+        $response = $this->getObjectClient()->markUploadAsCompleted($prefixedPath, $uploadId, $body);
+
+        if (! $response->isSuccessful()) {
+            throw new Exception('Complete Part Upload Failed!');
         }
 
         return Transformer::toArray($response->getBody());
